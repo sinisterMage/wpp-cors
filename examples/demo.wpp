@@ -1,0 +1,147 @@
+// W++ CORS Library Demo
+// Demonstrates CORS header management and validation
+
+import {
+    defaultConfig,
+    strictConfig,
+    generateHeaders,
+    defaultHeaders,
+    isOriginAllowed,
+    isMethodAllowed,
+    isPreflight,
+    preflightHeaders,
+    CorsConfig,
+    CorsHeaders
+} from "cors"
+
+func main() {
+    print("=== W++ CORS Library Demo ===")
+    print("")
+
+    // ========================================
+    // 1. Default Configuration
+    // ========================================
+    print("--- Default CORS Configuration ---")
+
+    let default_config = defaultConfig()
+    print("Origin:", default_config.origin)
+    print("Methods:", default_config.methods)
+    print("Headers:", default_config.headers)
+    print("Credentials:", default_config.credentials)
+    print("Max Age:", default_config.maxAge)
+    print("")
+
+    // ========================================
+    // 2. Generate Headers
+    // ========================================
+    print("--- Default CORS Headers ---")
+
+    let headers = defaultHeaders()
+    print("Access-Control-Allow-Origin:", headers["Access-Control-Allow-Origin"])
+    print("Access-Control-Allow-Methods:", headers["Access-Control-Allow-Methods"])
+    print("Access-Control-Allow-Headers:", headers["Access-Control-Allow-Headers"])
+    print("Access-Control-Allow-Credentials:", headers["Access-Control-Allow-Credentials"])
+    print("Access-Control-Max-Age:", headers["Access-Control-Max-Age"])
+    print("")
+
+    // ========================================
+    // 3. Strict Configuration
+    // ========================================
+    print("--- Strict CORS Configuration ---")
+
+    let strict = strictConfig("https://example.com")
+    print("Origin:", strict.origin)
+    print("Methods:", strict.methods)
+    print("Credentials:", strict.credentials)
+    print("")
+
+    let strict_headers = generateHeaders(strict)
+    print("Strict Headers:")
+    print("  Origin:", strict_headers["Access-Control-Allow-Origin"])
+    print("  Methods:", strict_headers["Access-Control-Allow-Methods"])
+    print("  Credentials:", strict_headers["Access-Control-Allow-Credentials"])
+    print("")
+
+    // ========================================
+    // 4. Origin Validation
+    // ========================================
+    print("--- Origin Validation ---")
+
+    print("Is 'https://example.com' allowed with wildcard?")
+    print(isOriginAllowed("https://example.com", "*"))
+    print("")
+
+    print("Is 'https://example.com' allowed with strict config?")
+    print(isOriginAllowed("https://example.com", "https://example.com"))
+    print("")
+
+    print("Is 'https://evil.com' allowed with strict config?")
+    print(isOriginAllowed("https://evil.com", "https://example.com"))
+    print("")
+
+    // ========================================
+    // 5. Method Validation
+    // ========================================
+    print("--- Method Validation ---")
+
+    let allowed_methods = "GET, POST, PUT, DELETE"
+
+    print("Is 'GET' allowed?")
+    print(isMethodAllowed("GET", allowed_methods))
+    print("")
+
+    print("Is 'POST' allowed?")
+    print(isMethodAllowed("POST", allowed_methods))
+    print("")
+
+    print("Is 'PATCH' allowed?")
+    print(isMethodAllowed("PATCH", allowed_methods))
+    print("")
+
+    // ========================================
+    // 6. Preflight Handling
+    // ========================================
+    print("--- Preflight Handling ---")
+
+    print("Is 'OPTIONS' a preflight request?")
+    print(isPreflight("OPTIONS"))
+    print("")
+
+    print("Is 'GET' a preflight request?")
+    print(isPreflight("GET"))
+    print("")
+
+    print("Preflight headers for default config:")
+    let preflight = preflightHeaders(default_config)
+    print("  Max-Age:", preflight["Access-Control-Max-Age"])
+    print("  Allow-Methods:", preflight["Access-Control-Allow-Methods"])
+    print("")
+
+    // ========================================
+    // 7. Custom Configuration
+    // ========================================
+    print("--- Custom CORS Configuration ---")
+
+    let custom = CorsConfig {
+        "origin": "https://myapp.com",
+        "methods": "GET, POST, DELETE",
+        "headers": "Content-Type, X-API-Key",
+        "credentials": true,
+        "maxAge": 7200,
+        "exposeHeaders": "X-Request-Id"
+    }
+
+    print("Custom config:")
+    print("  Origin:", custom.origin)
+    print("  Methods:", custom.methods)
+    print("  Headers:", custom.headers)
+    print("")
+
+    let custom_headers = generateHeaders(custom)
+    print("Custom headers:")
+    print("  Allow-Origin:", custom_headers["Access-Control-Allow-Origin"])
+    print("  Expose-Headers:", custom_headers["Access-Control-Expose-Headers"])
+    print("")
+
+    print("=== Demo Complete ===")
+}

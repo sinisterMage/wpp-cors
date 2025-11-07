@@ -1,0 +1,223 @@
+// W++ CORS Library
+// Cross-Origin Resource Sharing (CORS) header management with Rust FFI
+// Version: 2.0.0
+
+import "rust:cors"
+
+// ========================================
+// CORS Configuration Type
+// ========================================
+
+type CorsConfig = {
+    "origin": string,              // Allowed origin(s) - "*" for all
+    "methods": string,             // Allowed HTTP methods
+    "headers": string,             // Allowed headers
+    "credentials": bool,           // Allow credentials
+    "maxAge": i32,                 // Preflight cache duration (seconds)
+    "exposeHeaders": string        // Headers exposed to client
+}
+
+type CorsHeaders = {
+    "Access-Control-Allow-Origin": string,
+    "Access-Control-Allow-Methods": string,
+    "Access-Control-Allow-Headers": string,
+    "Access-Control-Allow-Credentials": string,
+    "Access-Control-Max-Age": string,
+    "Access-Control-Expose-Headers": string
+}
+
+// ========================================
+// Default Configuration
+// ========================================
+
+/**
+ * Create a default CORS configuration
+ * @returns Default CORS config with permissive settings
+ */
+export func defaultConfig() -> CorsConfig {
+    return CorsConfig {
+        "origin": "*",
+        "methods": "GET, POST, PUT, DELETE, PATCH, OPTIONS",
+        "headers": "Content-Type, Authorization, X-Requested-With",
+        "credentials": false,
+        "maxAge": 86400,  // 24 hours
+        "exposeHeaders": ""
+    }
+}
+
+/**
+ * Create a strict CORS configuration
+ * @param origin - Specific origin to allow
+ * @returns Strict CORS config
+ */
+export func strictConfig(origin: string) -> CorsConfig {
+    return CorsConfig {
+        "origin": origin,
+        "methods": "GET, POST",
+        "headers": "Content-Type",
+        "credentials": true,
+        "maxAge": 3600,  // 1 hour
+        "exposeHeaders": ""
+    }
+}
+
+// ========================================
+// Header Generation
+// ========================================
+
+/**
+ * Generate CORS headers from configuration
+ * @param config - CORS configuration object
+ * @returns Headers object ready to be applied to response
+ */
+export func generateHeaders(config: CorsConfig) -> CorsHeaders {
+    let credentials = ""
+    if config.credentials {
+        credentials = "true"
+    } else {
+        credentials = "false"
+    }
+
+    // Use Rust FFI to convert integer to string (automatically garbage collected)
+    let maxAgeStr = intToString(config.maxAge)
+
+    return CorsHeaders {
+        "Access-Control-Allow-Origin": config.origin,
+        "Access-Control-Allow-Methods": config.methods,
+        "Access-Control-Allow-Headers": config.headers,
+        "Access-Control-Allow-Credentials": credentials,
+        "Access-Control-Max-Age": maxAgeStr,
+        "Access-Control-Expose-Headers": config.exposeHeaders
+    }
+}
+
+/**
+ * Generate CORS headers with default configuration
+ * @returns Default CORS headers
+ */
+export func defaultHeaders() -> CorsHeaders {
+    return generateHeaders(defaultConfig())
+}
+
+// ========================================
+// Request Validation
+// ========================================
+
+/**
+ * Check if an origin is allowed based on CORS config
+ * @param origin - The origin to check
+ * @param allowedOrigin - The allowed origin from config
+ * @returns true if allowed, false otherwise
+ */
+export func isOriginAllowed(origin: string, allowedOrigin: string) -> bool {
+    return cors_is_origin_allowed(origin, allowedOrigin) == 1
+}
+
+/**
+ * Check if a method is allowed based on CORS config
+ * @param method - The HTTP method to check
+ * @param allowedMethods - Comma-separated allowed methods
+ * @returns true if allowed, false otherwise
+ */
+export func isMethodAllowed(method: string, allowedMethods: string) -> bool {
+    return cors_is_method_allowed(method, allowedMethods) == 1
+}
+
+/**
+ * Check if request headers are allowed
+ * @param requestHeaders - Comma-separated request headers
+ * @param allowedHeaders - Comma-separated allowed headers
+ * @returns true if all headers allowed, false otherwise
+ */
+export func areHeadersAllowed(requestHeaders: string, allowedHeaders: string) -> bool {
+    return cors_are_headers_allowed(requestHeaders, allowedHeaders) == 1
+}
+
+// ========================================
+// Preflight Handling
+// ========================================
+
+/**
+ * Check if a request is a CORS preflight request
+ * @param method - HTTP method
+ * @returns true if preflight, false otherwise
+ */
+export func isPreflight(method: string) -> bool {
+    return cors_is_preflight(method) == 1
+}
+
+/**
+ * Generate preflight response headers
+ * @param config - CORS configuration
+ * @returns Preflight headers
+ */
+export func preflightHeaders(config: CorsConfig) -> CorsHeaders {
+    return generateHeaders(config)
+}
+
+// ========================================
+// Utility Functions (FFI Wrappers)
+// ========================================
+
+/**
+ * Check if a string contains a substring
+ * @param haystack - String to search in
+ * @param needle - String to search for
+ * @returns true if found, false otherwise
+ */
+export func contains(haystack: string, needle: string) -> bool {
+    return cors_contains(haystack, needle) == 1
+}
+
+/**
+ * Get string length
+ * @param s - String to measure
+ * @returns Length of string
+ */
+export func strlen(s: string) -> i32 {
+    return cors_strlen(s)
+}
+
+/**
+ * Compare two strings for equality
+ * @param s1 - First string
+ * @param s2 - Second string
+ * @returns true if equal, false otherwise
+ */
+export func strcmp(s1: string, s2: string) -> bool {
+    return cors_strcmp(s1, s2) == 1
+}
+
+/**
+ * Case-insensitive string comparison
+ * @param s1 - First string
+ * @param s2 - Second string
+ * @returns true if equal (ignoring case), false otherwise
+ */
+export func strcasecmp(s1: string, s2: string) -> bool {
+    return cors_strcasecmp(s1, s2) == 1
+}
+
+/**
+ * Convert integer to string (automatically garbage collected)
+ * @param n - Number to convert
+ * @returns String representation
+ */
+export func intToString(n: i32) -> string {
+    return cors_int_to_string(n)
+}
+
+/**
+ * Force garbage collection (optional)
+ * @returns Number of allocations freed
+ */
+export func gcCollect() -> i32 {
+    return cors_gc_collect()
+}
+
+/**
+ * Shutdown GC (call at program exit)
+ */
+export func gcShutdown() {
+    cors_gc_shutdown()
+}
